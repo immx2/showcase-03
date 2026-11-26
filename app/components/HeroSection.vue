@@ -147,8 +147,8 @@ onMounted(() => {
 }
 
 @keyframes scroll-bounce {
-  0%, 100% { cy: 7; }
-  50% { cy: 15; opacity: 0.3; }
+  0%, 100% { cy: 7px; }
+  50% { cy: 15px; opacity: 0.3; }
 }
 
 /* ─── Glows ───────────────────────────────────────── */
