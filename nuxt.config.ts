@@ -13,11 +13,11 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      meta: [{ name: 'darkreader-lock', content: 'true' }],
-      script: [{
-        key: 'color-pref-init',
-        innerHTML: `(function(){try{var p=localStorage.getItem('showcase-color-mode')||'system';document.documentElement.setAttribute('data-color-pref',p)}catch(e){}})()`,
-      }],
+      htmlAttrs: { lang: 'en' },
+      meta: [
+        { name: 'darkreader-lock', content: 'true' },
+        { name: 'theme-color', content: '#0c1424' },
+      ],
     },
   },
   css: [
@@ -26,15 +26,13 @@ export default defineNuxtConfig({
   ],
   fonts: {
     families: [
-      { name: 'Inter', provider: 'google' },
-      { name: 'Instrument Serif', provider: 'google' },
+      // Variable weight axis: the hero wordmark scrubs from 800 to 200
+      { name: 'Bricolage Grotesque', provider: 'google', weights: ['200 800'] },
     ],
   },
   vite: {
     optimizeDeps: {
       include: [
-        'gsap',
-        'gsap/ScrollTrigger',
         '@vue/devtools-core',
         '@vue/devtools-kit',
         '@immx2/portfolio-nav',

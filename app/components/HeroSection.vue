@@ -1,44 +1,46 @@
 <script setup lang="ts">
-const sectionRef = ref<HTMLElement>()
-const { gsap, add } = useSectionAnimations(sectionRef)
-
-onMounted(() => {
-  add(() => {
-    const tl = gsap.timeline({ defaults: { ease: 'power4.out' } })
-
-    tl.from('.hero-eyebrow', { opacity: 0, y: 20, duration: 0.8 })
-      .from('.hero-title', { opacity: 0, y: 60, duration: 1.2 }, '-=0.4')
-      .from('.hero-tagline', { opacity: 0, y: 30, duration: 1 }, '-=0.6')
-      .from('.scroll-indicator', { opacity: 0, duration: 0.6 }, '-=0.3')
-  })
-})
+// The size tag reads the wordmark's live box, like a design tool does.
+// The scroll scrub below changes the font weight, so the numbers change
+// as the user scrolls.
+const markRef = useTemplateRef<HTMLElement>('mark')
+const { width, height } = useElementSize(markRef, undefined, { box: 'border-box' })
+const sizeLabel = computed(() => `${Math.round(width.value)} × ${Math.round(height.value)}`)
 </script>
 
 <template>
-  <section ref="sectionRef" class="hero">
-    <div class="hero-content">
-      <span class="hero-eyebrow">Now in public beta</span>
+  <section class="hero" aria-labelledby="hero-title">
+    <!-- Two layers: .aurora-scrub takes the scroll scrub, .aurora keeps
+         the load fade. One element cannot run both animations. -->
+    <div class="aurora-scrub" aria-hidden="true">
+      <div class="aurora">
+        <span class="stars" />
+        <span class="curtain curtain-1" />
+        <span class="curtain curtain-2" />
+        <span class="curtain curtain-3" />
+      </div>
+    </div>
 
-      <h1 class="hero-title">
-        <em class="hero-wordmark">Aurora</em>
-      </h1>
+    <div class="hero-inner container">
+      <div class="hero-scrub">
+        <div class="selection">
+          <h1 id="hero-title" ref="mark" class="wordmark">Aurora</h1>
+          <span class="selection-frame" aria-hidden="true" />
+          <span class="handle handle-tl" aria-hidden="true" />
+          <span class="handle handle-tr" aria-hidden="true" />
+          <span class="handle handle-bl" aria-hidden="true" />
+          <span class="handle handle-br" aria-hidden="true" />
+          <span v-if="width" class="size-tag" aria-hidden="true">{{ sizeLabel }}</span>
+        </div>
+      </div>
 
-      <p class="hero-tagline">
-        The creative workspace where ideas<br >become extraordinary experiences.
+      <p class="tagline">
+        The design tool where your team draws, prototypes and ships on one shared canvas.
       </p>
-    </div>
 
-    <div class="scroll-indicator" aria-hidden="true">
-      <span class="scroll-label">Scroll to explore</span>
-      <svg width="16" height="24" viewBox="0 0 16 24" fill="none">
-        <rect x="1" y="1" width="14" height="22" rx="7" stroke="currentColor" stroke-width="1.5"/>
-        <circle class="scroll-dot" cx="8" cy="7" r="2" fill="currentColor"/>
-      </svg>
-    </div>
-
-    <div class="hero-glows" aria-hidden="true">
-      <div class="hero-glow" />
-      <div class="hero-glow hero-glow-2" />
+      <div class="actions">
+        <a class="btn btn-primary" href="#start">Start designing for free</a>
+        <a class="btn btn-ghost" href="#process">See how it works</a>
+      </div>
     </div>
   </section>
 </template>
@@ -46,136 +48,251 @@ onMounted(() => {
 <style scoped>
 .hero {
   position: relative;
-  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding-block: calc(var(--portfolio-nav-height, 28px) + var(--space-16)) var(--space-16);
+  isolation: isolate;
+}
+
+.hero-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-16) var(--space-8);
+  text-align: center;
+  gap: var(--space-8);
 }
 
-.hero-glows {
+/* ─── Wordmark in a selection box ─────────────────── */
+.selection {
+  position: relative;
+  display: inline-block;
+  padding: 0.02em 0.06em;
+  font-size: var(--text-display);
+  animation: rise 1.1s var(--ease-out) both;
+}
+
+.wordmark {
+  display: block;
+  font-size: 1em;
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+}
+
+.selection-frame {
   position: absolute;
   inset: 0;
+  border: 1.5px solid var(--aurora-violet);
+  animation: frame-draw 0.9s var(--ease-in-out) 0.55s both;
+}
+
+.handle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border: 1.5px solid var(--aurora-violet);
+  border-radius: 2px;
+  background: var(--color-bg);
+  animation: pop 0.4s var(--ease-out) both;
+}
+
+.handle-tl { top: 0; left: 0; animation-delay: 1.15s; }
+.handle-tr { top: 0; right: 0; animation-delay: 1.2s; }
+.handle-br { bottom: 0; right: 0; animation-delay: 1.25s; }
+.handle-bl { bottom: 0; left: 0; animation-delay: 1.3s; }
+
+.size-tag {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--aurora-violet) var(--chip-mix), #000);
+  color: var(--chip-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: fade 0.5s var(--ease-out) 1.4s both;
+}
+
+.tagline {
+  max-width: 34ch;
+  margin-top: var(--space-8);
+  font-size: clamp(var(--text-base), 2.2vw, var(--text-xl));
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--color-text-muted);
+  text-wrap: balance;
+  animation: rise 1s var(--ease-out) 0.25s both;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  animation: rise 1s var(--ease-out) 0.4s both;
+}
+
+/* ─── Aurora: blurred gradient curtains ───────────── */
+.aurora-scrub {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
 }
 
-.hero-content {
-  text-align: center;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-6);
+.aurora {
+  position: absolute;
+  inset: 0;
+  animation: fade 2.4s ease-out both;
 }
 
-.hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-muted);
-  letter-spacing: 0.04em;
-  background: var(--color-surface);
+.stars {
+  position: absolute;
+  inset: 0;
+  opacity: var(--stars-opacity);
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 22%, #fff, transparent),
+    radial-gradient(1px 1px at 18% 64%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 27% 12%, #fff, transparent),
+    radial-gradient(1px 1px at 39% 82%, #fff, transparent),
+    radial-gradient(1px 1px at 52% 8%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 63% 71%, #fff, transparent),
+    radial-gradient(1px 1px at 74% 19%, #fff, transparent),
+    radial-gradient(1px 1px at 83% 58%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 91% 33%, #fff, transparent),
+    radial-gradient(1px 1px at 96% 88%, #fff, transparent);
 }
 
-.hero-eyebrow::before {
+.curtain {
+  position: absolute;
+  top: -15%;
+  width: clamp(180px, 26vw, 420px);
+  height: 95%;
+  border-radius: 50%;
+  opacity: var(--aurora-opacity);
+  mix-blend-mode: var(--aurora-blend);
+  filter: blur(56px);
+  transform-origin: top center;
+}
+
+.curtain-1 {
+  left: 12%;
+  background: linear-gradient(180deg, transparent 5%, var(--aurora-green) 45%, var(--aurora-teal) 70%, transparent);
+  rotate: 18deg;
+  animation: sway-1 19s ease-in-out infinite alternate;
+}
+
+.curtain-2 {
+  left: 40%;
+  width: clamp(220px, 32vw, 520px);
+  background: linear-gradient(180deg, transparent, var(--aurora-teal) 35%, var(--aurora-green) 60%, transparent 90%);
+  rotate: -8deg;
+  animation: sway-2 23s ease-in-out infinite alternate;
+}
+
+.curtain-3 {
+  right: 8%;
+  background: linear-gradient(180deg, transparent 10%, var(--aurora-violet) 45%, var(--aurora-rose) 75%, transparent);
+  rotate: -22deg;
+  animation: sway-3 27s ease-in-out infinite alternate;
+}
+
+/* Fade the hero's lower edge into the page */
+.hero::after {
   content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  opacity: 0.8;
-}
-
-.hero-title {
-  font-size: clamp(5.5rem, 18vw, 15rem);
-  line-height: 0.88;
-  margin: 0;
-
-  /* Padding gives the background-clip gradient room for italic ink overhang */
-  padding: 0.15em 0.2em;
-  background: linear-gradient(
-    135deg,
-    var(--color-text) 0%,
-    var(--color-accent) 50%,
-    var(--color-accent-end) 100%
-  );
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.hero-wordmark {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.03em;
-}
-
-.hero-tagline {
-  font-size: clamp(1rem, 2.2vw, 1.35rem);
-  color: var(--color-text-muted);
-  line-height: 1.55;
-  max-width: 38ch;
-  letter-spacing: -0.01em;
-}
-
-/* ─── Scroll indicator ────────────────────────────── */
-.scroll-indicator {
   position: absolute;
-  bottom: var(--space-8);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
+  inset: auto 0 0;
+  z-index: -1;
+  height: 30%;
+  background: linear-gradient(to bottom, transparent, var(--color-bg));
+  pointer-events: none;
 }
 
-.scroll-label {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+/* ─── Load sequence: one orchestrated moment ──────── */
+@keyframes rise {
+  from { opacity: 0; translate: 0 32px; }
 }
 
-.scroll-dot {
-  animation: scroll-bounce 2s ease-in-out infinite;
+@keyframes fade {
+  from { opacity: 0; }
 }
 
-@keyframes scroll-bounce {
-  0%, 100% { cy: 7px; }
-  50% { cy: 15px; opacity: 0.3; }
+@keyframes pop {
+  from { scale: 0; }
 }
 
-/* ─── Glows ───────────────────────────────────────── */
-.hero-glow {
-  position: absolute;
-  top: 35%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 70vw;
-  height: 70vw;
-  max-width: 700px;
-  max-height: 700px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--color-accent) 0%, transparent 65%);
-  opacity: 0.07;
-  filter: blur(80px);
+@keyframes frame-draw {
+  from { clip-path: inset(0 100% 100% 0); }
+  to { clip-path: inset(0); }
 }
 
-.hero-glow-2 {
-  top: 55%;
-  background: radial-gradient(circle, var(--color-accent-end) 0%, transparent 65%);
-  opacity: 0.05;
-  width: 50vw;
-  height: 50vw;
+@keyframes sway-1 {
+  to { rotate: 8deg; scale: 1.1 0.92; translate: 6vw 0; }
+}
+
+@keyframes sway-2 {
+  to { rotate: 4deg; scale: 0.9 1.08; translate: -4vw 2vh; }
+}
+
+@keyframes sway-3 {
+  to { rotate: -12deg; scale: 1.15 1; translate: -8vw 0; }
+}
+
+/* ─── Scroll scrub: hero exit (native CSS) ────────────
+   A view timeline on the hero drives three animations as the hero
+   leaves the viewport. The wordmark thins from 800 to 200, the block
+   lifts and fades, and the aurora rises. Browsers without scroll
+   timelines show the static hero. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero {
+      view-timeline: --hero block;
+    }
+
+    .wordmark {
+      animation: wordmark-thin linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 70%;
+    }
+
+    .hero-scrub {
+      animation: hero-lift linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
+
+    .aurora-scrub {
+      animation: aurora-rise linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes wordmark-thin {
+  to { font-weight: 200; letter-spacing: -0.02em; }
+}
+
+@keyframes hero-lift {
+  55% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -14vh; scale: 0.92; }
+}
+
+@keyframes aurora-rise {
+  to { translate: 0 -25%; opacity: 0.2; }
 }
 
 @media (width <= 640px) {
-  .hero-tagline br { display: none; }
+  .actions {
+    flex-direction: column;
+    align-self: stretch;
+  }
 }
 </style>

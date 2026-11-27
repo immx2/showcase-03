@@ -1,41 +1,79 @@
+/* ─── Color: light ("polar dawn") ────────────────────
+   @nuxtjs/color-mode resolves auto/light/dark into
+   data-color-mode on <html>. Light is the base. */
 :root {
-  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'Instrument Serif', georgia, serif;
-  --color-bg:             #fafaf9;
-  --color-surface:        #fff;
-  --color-surface-2:      #f4f4f5;
-  --color-text:           #0a0a0a;
-  --color-text-muted:     #71717a;
-  --color-accent:         #6366f1;
-  --color-accent-end:     #a855f7;
-  --color-border:         #e4e4e7;
-  --color-border-subtle:  #f0f0f2;
-  --color-active-bg:      #0a0a0a;
-  --color-active-text:    #fafaf9;
-  --nav-height: 48px;
+  --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', consolas, monospace;
+  --color-bg: #f2f5f7;
+  --color-surface: #fff;
+  --color-surface-2: #e6ecf1;
+  --color-text: #0f1a2c;
+  --color-text-muted: #556175;
+  --color-border: #d3dce5;
+  --color-border-subtle: #e2e8ee;
+
+  /* Aurora hues: darker in light mode for contrast */
+  --aurora-green: #10a170;
+  --aurora-teal: #0e8ea3;
+  --aurora-violet: #6b4ee6;
+  --aurora-rose: #d0458c;
+  --color-accent: var(--aurora-violet);
+  --color-accent-end: var(--aurora-green);
+  --gradient-aurora: linear-gradient(90deg, var(--aurora-green), var(--aurora-teal) 45%, var(--aurora-violet) 80%, var(--aurora-rose));
+
+  /* Hero light: soft wash on light, glowing on dark */
+  --aurora-opacity: 0.38;
+  --aurora-blend: multiply;
+  --stars-opacity: 0;
+  --color-selection-bg: color-mix(in srgb, var(--aurora-violet) 22%, transparent);
+
+  /* Small labels on an aurora hue (size tag, cursor names, avatars).
+     Light: hue darkened to 80% under white text (min 4.88:1).
+     Dark: navy text on the bright hue (min 5.83:1). */
+  --chip-mix: 80%;
+  --chip-text: #fff;
 }
 
+/* ─── Color: dark ("polar night") ─────────────────── */
 [data-color-mode="dark"] {
-  --color-bg:             #09090b;
-  --color-surface:        #18181b;
-  --color-surface-2:      #27272a;
-  --color-text:           #fafafa;
-  --color-text-muted:     #a1a1aa;
-  --color-accent:         #818cf8;
-  --color-accent-end:     #c084fc;
-  --color-border:         #27272a;
-  --color-border-subtle:  #1e1e22;
-  --color-active-bg:      #3f3f46;
-  --color-active-text:    #fafafa;
+  --color-bg: #0c1424;
+  --color-surface: #121c2f;
+  --color-surface-2: #1a2640;
+  --color-text: #e8eef5;
+  --color-text-muted: #94a1b5;
+  --color-border: #26334d;
+  --color-border-subtle: #1b263b;
+  --aurora-green: #4fe3a0;
+  --aurora-teal: #3cc8d8;
+  --aurora-violet: #9a7bff;
+  --aurora-rose: #f17bb8;
+  --aurora-opacity: 0.55;
+  --aurora-blend: screen;
+  --stars-opacity: 0.7;
+  --color-selection-bg: color-mix(in srgb, var(--aurora-violet) 35%, transparent);
+  --chip-mix: 100%;
+  --chip-text: var(--color-bg);
 }
 
-html[data-color-pref="system"] #color-mode-pill button[aria-label="Auto (device)"],
-html[data-color-pref="light"]  #color-mode-pill button[aria-label="Light"],
-html[data-color-pref="dark"]   #color-mode-pill button[aria-label="Dark"] {
-  background: var(--color-active-bg);
-  color: var(--color-active-text);
+/* Color mode switch: ColorModeToggle adds .theme-reveal and the reveal
+   origin and radius for the length of the view transition. The new
+   snapshot grows as a circle from the click point. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
+html.theme-reveal::view-transition-new(root) {
+  animation: theme-reveal 650ms var(--ease-in-out);
+}
+
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
+  to { clip-path: circle(var(--reveal-radius) at var(--reveal-x) var(--reveal-y)); }
+}
+
+/* ─── Reset ───────────────────────────────────────── */
 *,
 *::before,
 *::after {
@@ -46,22 +84,26 @@ html[data-color-pref="dark"]   #color-mode-pill button[aria-label="Dark"] {
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
 
-html,
-body {
-  height: 100%;
+html[data-color-mode="dark"] {
+  color-scheme: dark;
 }
 
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: 16px;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-selection-bg);
 }
 
 a {
@@ -75,13 +117,114 @@ button {
   font-size: inherit;
 }
 
-img {
+img,
+svg {
   display: block;
   max-width: 100%;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+section[id] {
+  scroll-margin-top: calc(var(--portfolio-nav-height, 28px) + var(--space-4));
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ─── Shared layout ───────────────────────────────── */
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section-title {
+  font-size: var(--text-3xl);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.section-lede {
+  font-size: var(--text-lg);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+
+/* ─── Buttons ─────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 48px;
+  padding-inline: var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    translate var(--duration-base) var(--ease-out);
+}
+
+.btn-primary {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.btn-primary:hover {
+  background: color-mix(in srgb, var(--color-text) 85%, var(--aurora-violet));
+}
+
+.btn-ghost {
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.btn-ghost:hover {
+  border-color: var(--color-text-muted);
+}
+
+/* ─── Reveal (useReveal) ──────────────────────────────
+   Content renders visible on the server. After mount, a section
+   is "armed" and its [data-reveal] children hide until the
+   section scrolls into view. With reduced motion, nothing hides. */
+@media (prefers-reduced-motion: no-preference) {
+  .is-armed [data-reveal] {
+    transition:
+      opacity var(--duration-reveal) var(--ease-out),
+      translate var(--duration-reveal) var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .is-armed:not(.is-revealed) [data-reveal] {
+    opacity: 0;
+    translate: 0 var(--reveal-shift, 28px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

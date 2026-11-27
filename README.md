@@ -2,13 +2,13 @@
 
 # Showcase 03
 
-**A scroll-driven marketing page for a fictional product, "Aurora".**
+**A scroll-storytelling page for "Aurora", a fictional design tool for teams.**
 
-Motion tied to scroll position. All visual work done in CSS. No heavy images.
+Pin, scrub, and reveal effects with no animation library. Native CSS scroll timelines and VueUse do all the motion. No image assets.
 
 ![Nuxt 4](https://img.shields.io/badge/Nuxt-4-00DC82?logo=nuxt&logoColor=white)
 ![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
-![GSAP](https://img.shields.io/badge/GSAP-ScrollTrigger-88CE02?logo=greensock&logoColor=white)
+![VueUse](https://img.shields.io/badge/VueUse-15-41B883?logo=vuedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue)
 
@@ -18,36 +18,43 @@ Motion tied to scroll position. All visual work done in CSS. No heavy images.
 
 ## Overview
 
-Showcase 03 is a portfolio piece. It shows marketing page design, motion craft, and CSS technique. The design system is built for this project. Gradients, shapes, and type do the visual work.
+Showcase 03 is a portfolio piece. It shows product storytelling, motion design, and modern CSS technique. The visual language comes from the product itself. Aurora is a design tool, so the page uses canvas details: selection boxes, resize handles, live dimensions, and multiplayer cursors. The color story comes from the aurora borealis, on a polar-night blue in dark mode and a pale dawn in light mode.
 
 ## What it demonstrates
 
-- **Marketing page design.** The hero, feature sections, bento grid, stats, and call to action form one narrative.
-- **Scroll-driven motion.** GSAP ScrollTrigger ties animations to scroll position, not to timers. Content reveals feel earned.
-- **CSS craft.** Gradients, shapes, layers, and type carry the look. The page has no image assets.
-- **Accessibility.** The page respects `prefers-reduced-motion: reduce`. Animations are skipped and CSS fallbacks apply.
-- **Composable animation.** `useSectionAnimations()` gives each section a scoped GSAP context. The context reverts on unmount, so nothing leaks.
+| Effect | Technique | Where |
+|---|---|---|
+| **Hero exit scrub.** The wordmark weight thins from 800 to 200 as you scroll. A live `W × H` tag reads the new size. | CSS `view-timeline` + variable font + VueUse `useElementSize` | `HeroSection.vue` |
+| **Reading progress bar** | CSS `animation-timeline: scroll(root)`, 0 JavaScript | `ScrollProgress.vue` |
+| **Word-by-word reveal**, scrubbed by scroll | `useScrollProgress` → one `--p` variable → per-word `clamp()` in CSS | `StatementSection.vue` |
+| **Pinned stepper.** The stage holds still while scroll moves through 3 steps. | `position: sticky` + `useScrollProgress('track')` | `ProcessSection.vue` |
+| **One-time reveals** | VueUse `useElementVisibility({ once: true })` + CSS transitions | `useReveal.ts` |
+| **Count-up numbers** | VueUse `useTransition` | `NumbersSection.vue` |
+| **Magnetic button** | Pointer events + CSS `translate` | `CtaSection.vue` |
+| **Theme switch.** The new mode spreads in a circle from the button. The sun icon morphs into a moon. | View Transitions API + SVG mask | `ColorModeToggle.vue` |
 
-## Features
+### Browser support
 
-- **Hero section.** A full-viewport opening with entrance animations.
-- **Feature sections.** Three sections reveal in a stagger as they enter the view: Design, Collaborate, and Performance. Each has its own gradient.
-- **Bento grid.** Four feature cards in a 3-column CSS grid. The cards fade in on scroll.
-- **Stats section.** Animated counters and visual indicators.
-- **Pinned section.** A tall scroll container with several ScrollTrigger instances. They track progress and set an `activeIndex`. The index swaps the visible content through a Vue `TransitionGroup`.
-- **Call to action.** A closing section with motion.
-- **Color mode.** Light, dark, or system, with no flash on load.
+- Pin, word reveal, stepper, reveals, and counters work in all modern browsers.
+- The hero exit scrub and the progress bar use native scroll timelines. Browsers without them, such as Firefox today, show the static hero and no bar. The `@supports (animation-timeline: …)` guard handles this.
+
+### Accessibility
+
+- `prefers-reduced-motion: reduce` turns off all scrubs, reveals, ambient motion, and count-ups. Content shows in its final state.
+- The pinned stepper keeps every step description in the DOM, so screen readers read all 3.
+- Animated text has a screen-reader copy, and its visual copy is `aria-hidden`.
+- All interactive elements have a visible keyboard focus ring.
+- The page renders on the server. Content stays visible without JavaScript.
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
 | Framework | [Nuxt 4](https://nuxt.com) + Vue 3 |
-| Animation | [GSAP](https://gsap.com) + ScrollTrigger |
+| Motion | Native CSS scroll-driven animations + [VueUse](https://vueuse.org) |
 | Styling | Scoped CSS with design tokens. No Tailwind and no UI framework. |
-| Fonts | Inter and Instrument Serif through `@nuxt/fonts` |
-| Color mode | `@nuxtjs/color-mode`: light, dark, or system |
-| Utilities | [VueUse](https://vueuse.org) through `@vueuse/nuxt` |
+| Font | Bricolage Grotesque (variable, 200–800) through `@nuxt/fonts` |
+| Color mode | `@nuxtjs/color-mode`: follows the system until the user toggles |
 | Shared navigation | `@immx2/portfolio-nav`, the top strip shared with the portfolio site |
 | Language | TypeScript |
 | Linting | ESLint (`@nuxt/eslint`) and Stylelint |
@@ -55,17 +62,15 @@ Showcase 03 is a portfolio piece. It shows marketing page design, motion craft, 
 
 ## Design system
 
-The design system is built for this project. All files live in `app/assets/styles/`.
+All files live in `app/assets/styles/`.
 
-- **Tokens.** `_tokens.css` holds spacing, radius, duration, easing, and the `--section-gap` rhythm.
-- **Colors.** `_global.css` holds a 3-tier color mode (auto, light, and dark) set through `data-color-mode` on `<html>`. The accent is a gradient from `--color-accent` to `--color-accent-end`.
-- **Type.** `--font-body` is Inter. `--font-display` is Instrument Serif.
-- **Component styles.** Each component uses `<style scoped>`.
-- **Images.** The page uses CSS gradients and shapes for visual blocks.
+- **`tokens.css`** holds space, layout, radius, a perfect-fourth type scale, and motion tokens.
+- **`global.css`** holds the colors, base styles, buttons, and reveal CSS.
+- **Color modes.** `@nuxtjs/color-mode` sets `data-color-mode` on `<html>`. Light ("polar dawn") is the base. Dark ("polar night") overrides it.
+- **Aurora hues.** `--aurora-green`, `--aurora-teal`, `--aurora-violet`, and `--aurora-rose`. Light mode uses darker values for contrast.
+- **Radius by hierarchy.** `sm` for handles, `md` for buttons, `lg` for inner panels, and `xl` for top-level tiles.
 
 ## Getting started
-
-Install the dependencies and start the dev server:
 
 ```bash
 npm install
@@ -87,39 +92,30 @@ Open <http://localhost:3003>.
 | `npm run lint:all` | Run ESLint and Stylelint |
 | `npm run typecheck` | Run the TypeScript check |
 
-## Architecture
-
-### Animation
-
-`useGsap.ts` registers GSAP and ScrollTrigger once. It also exports `useSectionAnimations(ref)`. That function returns a scoped GSAP context for one section. A section creates its animations inside `onMounted`. The context reverts when the component unmounts. Animated components sit inside `ClientOnly`, because GSAP needs the DOM.
-
-### Adding a section
-
-1. Create a component in `app/components/`.
-2. Call `useSectionAnimations(sectionRef)` for the scoped GSAP lifecycle.
-3. Create the animations inside the `add(() => { ... })` callback.
-4. Add the component to the `sections` div in `index.vue`.
-
-### Project structure
+## Project structure
 
 ```
 app/
-  app.vue                  App shell and portfolio nav
-  components/
-    HeroSection.vue        Full-viewport hero with entrance animation
-    FeatureSection.vue     Scroll-triggered feature reveal (props: badge, title, gradient)
-    BentoSection.vue       Four-card bento grid with scroll-triggered reveal
-    StatsSection.vue       Animated stats
-    PinnedSection.vue      Tall pinned section with indexed state transitions
-    CtaSection.vue         Closing call to action
-  composables/
-    useGsap.ts             GSAP registration and useSectionAnimations()
+  app.vue                    App shell and portfolio nav
   pages/
-    index.vue              Page and color mode pill
+    index.vue                Page order and head tags
+  components/
+    ColorModeToggle.vue      Light/dark toggle with circular view transition
+    BackToTop.vue            Back-to-top button, shown after 400px of scroll
+    ScrollProgress.vue       Page progress bar (CSS scroll timeline)
+    HeroSection.vue          Wordmark in a selection box, aurora, exit scrub
+    StatementSection.vue     Word-by-word scroll reveal
+    ProcessSection.vue       Pinned 3-step stepper with CSS-drawn scenes
+    FeaturesSection.vue      4 feature tiles with CSS-drawn visuals
+    CollaborateSection.vue   Multiplayer board with live cursors
+    NumbersSection.vue       Count-up sentence
+    CtaSection.vue           Call to action, magnetic button, footer
+  composables/
+    useScrollProgress.ts     0 → 1 scroll progress ('track' or 'cover')
+    useReveal.ts             One-time reveal classes
   assets/styles/
-    main.css               Imports the two files below
-    _tokens.css            Spacing, radius, duration, easing
-    _global.css            Colors, fonts, base styles
+    tokens.css               Space, layout, radius, type, motion
+    global.css               Colors, base, buttons, reveal
 ```
 
 ## License

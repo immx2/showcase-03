@@ -1,215 +1,134 @@
 <script setup lang="ts">
-const sectionRef = ref<HTMLElement>()
-const btnRef = ref<HTMLElement>()
-const { gsap, add } = useSectionAnimations(sectionRef)
+const sectionRef = useTemplateRef<HTMLElement>('section')
+const btnRef = useTemplateRef<HTMLElement>('btn')
+const { classes } = useReveal(sectionRef)
 
-const btnTransform = reactive({ x: 0, y: 0 })
+// Magnetic button: pulls toward the pointer inside a 120px radius.
+// Motion that answers the user's own pointer, so it stays on hover only.
+const pull = reactive({ x: 0, y: 0 })
+const MAX_DIST = 120
+const STRENGTH = 12
 
-function onBtnMouseMove(e: MouseEvent) {
-  if (!btnRef.value) return
+function onMove(e: PointerEvent) {
+  if (!btnRef.value || e.pointerType !== 'mouse') return
   const rect = btnRef.value.getBoundingClientRect()
-  const cx = rect.left + rect.width / 2
-  const cy = rect.top + rect.height / 2
-  const dx = e.clientX - cx
-  const dy = e.clientY - cy
-  const dist = Math.sqrt(dx * dx + dy * dy)
-  const maxDist = 120
-  const strength = Math.max(0, 1 - dist / maxDist) * 14
-
-  btnTransform.x = (dx / dist) * strength || 0
-  btnTransform.y = (dy / dist) * strength || 0
+  const dx = e.clientX - (rect.left + rect.width / 2)
+  const dy = e.clientY - (rect.top + rect.height / 2)
+  const dist = Math.hypot(dx, dy) || 1
+  const force = Math.max(0, 1 - dist / MAX_DIST) * STRENGTH
+  pull.x = (dx / dist) * force
+  pull.y = (dy / dist) * force
 }
 
-function onBtnMouseLeave() {
-  btnTransform.x = 0
-  btnTransform.y = 0
+function onLeave() {
+  pull.x = 0
+  pull.y = 0
 }
 
-onMounted(() => {
-  add(() => {
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: sectionRef.value,
-        start: 'top 75%',
-      },
-    })
+// Aurora is fictional, so the closing button returns to the top of the page
+const reducedMotion = usePreferredReducedMotion()
 
-    tl.from('.cta-eyebrow', { opacity: 0, y: 20, duration: 0.7, ease: 'power3.out' })
-      .from('.cta-title',   { opacity: 0, y: 50, duration: 1.1, ease: 'power4.out' }, '-=0.4')
-      .from('.cta-desc',    { opacity: 0, y: 24, duration: 0.9, ease: 'power3.out' }, '-=0.6')
-      .from('.cta-btn-wrap',{ opacity: 0, y: 16, duration: 0.7, ease: 'power3.out' }, '-=0.5')
-  })
-})
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: reducedMotion.value === 'reduce' ? 'auto' : 'smooth' })
+}
 </script>
 
 <template>
-  <section ref="sectionRef" class="cta-section">
-    <div class="cta-inner">
-      <span class="cta-eyebrow">Get started today</span>
+  <section id="start" ref="section" class="cta" :class="classes" aria-labelledby="cta-title">
+    <div class="cta-glow" aria-hidden="true" />
 
-      <h2 class="cta-title">Start creating<br >today.</h2>
-
-      <p class="cta-desc">
-        Join thousands of creators who've already made the switch.<br >
-        Free to start. No credit card required.
-      </p>
-
-      <div
-        class="cta-btn-wrap"
-        @mousemove="onBtnMouseMove"
-        @mouseleave="onBtnMouseLeave"
-      >
+    <div class="cta-inner container">
+      <h2 id="cta-title" class="cta-title" data-reveal>Your next project starts on a blank canvas</h2>
+      <p class="cta-desc" data-reveal :style="{ '--reveal-delay': '120ms' }">Free for 3 projects. Invite your whole team. No credit card needed.</p>
+      <div class="cta-action" data-reveal :style="{ '--reveal-delay': '220ms' }" @pointermove="onMove" @pointerleave="onLeave">
         <button
-          ref="btnRef"
-          class="cta-btn"
-          :style="{
-            transform: `translate(${btnTransform.x}px, ${btnTransform.y}px)`,
-          }"
+          ref="btn"
+          type="button"
+          class="btn btn-primary cta-btn"
+          :style="{ translate: `${pull.x}px ${pull.y}px` }"
+          @click="scrollToTop"
         >
-          Get Started
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          Start designing for free
         </button>
       </div>
     </div>
 
-    <footer class="page-footer">
-      <p>&copy; 2026 Immanuel</p>
+    <footer class="site-footer container">
+      <p>Aurora is a fictional product, designed and built as a portfolio piece.</p>
+      <p>Built with Nuxt 4, VueUse and native CSS scroll-driven animation.</p>
     </footer>
-
-    <div class="cta-glow" aria-hidden="true" />
-    <div class="cta-glow cta-glow-2" aria-hidden="true" />
   </section>
 </template>
 
 <style scoped>
-.cta-section {
+.cta {
   position: relative;
-  padding: var(--section-gap) var(--space-8) var(--space-16);
-  text-align: center;
+  isolation: isolate;
   overflow: hidden;
+  padding-top: var(--space-16);
+}
+
+.cta-glow {
+  position: absolute;
+  inset: auto -10% 0;
+  z-index: -1;
+  height: 90%;
+  background: radial-gradient(50% 60% at 30% 100%, var(--aurora-green), transparent 70%),
+    radial-gradient(45% 55% at 70% 100%, var(--aurora-violet), transparent 70%);
+  opacity: calc(var(--aurora-opacity) * 0.8);
+  filter: blur(40px);
+  mix-blend-mode: var(--aurora-blend);
 }
 
 .cta-inner {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: var(--space-6);
-}
-
-.cta-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-muted);
-  letter-spacing: 0.04em;
-  background: var(--color-surface);
-}
-
-.cta-eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-accent-end);
-  opacity: 0.8;
+  padding-bottom: var(--space-32);
 }
 
 .cta-title {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(3rem, 7vw, 6rem);
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  max-width: 16ch;
+  font-size: var(--text-4xl);
+  font-weight: 700;
   line-height: 1;
-  margin: 0;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
 }
 
 .cta-desc {
-  font-size: clamp(0.95rem, 1.3vw, 1.05rem);
+  font-size: var(--text-lg);
   color: var(--color-text-muted);
-  line-height: 1.7;
 }
 
-.cta-btn-wrap {
-  display: inline-block;
-  padding: var(--space-6);
+/* Larger hit area than the button, so the pull starts before contact */
+.cta-action {
+  padding: var(--space-8);
+  margin-top: calc(-1 * var(--space-4));
 }
 
 .cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-8);
-  border: none;
-  border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-end));
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  cursor: pointer;
+  height: 56px;
+  padding-inline: var(--space-8);
+  font-size: var(--text-lg);
   transition:
-    transform 0.3s var(--ease-out),
-    box-shadow 0.3s var(--ease-out);
-  will-change: transform;
+    background-color var(--duration-base) var(--ease-out),
+    translate var(--duration-slow) var(--ease-out);
 }
 
-.cta-btn:hover {
-  box-shadow:
-    0 8px 32px rgb(99 102 241 / 40%),
-    0 2px 8px rgb(99 102 241 / 20%);
-}
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-8);
+  padding-block: var(--space-8);
 
-/* ─── Footer ──────────────────────────────────────── */
-.page-footer {
-  position: relative;
-  z-index: 1;
-  margin-top: var(--space-24);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.page-footer p {
-  font-size: 12px;
+  /* Keep the right-hand line clear of the fixed BackToTop button (44px) */
+  padding-right: calc(var(--gutter) + 44px + var(--space-4));
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
-}
-
-/* ─── Glows ───────────────────────────────────────── */
-.cta-glow {
-  position: absolute;
-  bottom: 10%;
-  left: 50%;
-  transform: translate(-50%, 50%);
-  width: 60vw;
-  height: 60vw;
-  max-width: 600px;
-  max-height: 600px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--color-accent-end) 0%, transparent 70%);
-  opacity: 0.06;
-  filter: blur(80px);
-  pointer-events: none;
-}
-
-.cta-glow-2 {
-  background: radial-gradient(circle, var(--color-accent) 0%, transparent 70%);
-  width: 40vw;
-  height: 40vw;
-  bottom: 20%;
-  opacity: 0.05;
-}
-
-@media (width <= 640px) {
-  .cta-title br,
-  .cta-desc br { display: none; }
 }
 </style>

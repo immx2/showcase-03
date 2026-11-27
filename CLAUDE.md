@@ -3,7 +3,7 @@
 > Update this file in the same commit as the code change it describes.
 
 ## Intent
-A scroll-driven storytelling page for a fictional product ("Aurora") built as a standalone Nuxt 4 app. The design system is purpose-built for this project — CSS gradients and shapes do the visual work; no heavy image assets.
+A scroll-storytelling page for a fictional design tool ("Aurora"), built as a standalone Nuxt 4 portfolio piece. The visual language is the design-tool canvas (selection boxes, handles, live dimensions, cursors) with an aurora-borealis color story. CSS gradients and shapes do the visual work; no heavy image assets. All motion uses native CSS scroll timelines and VueUse — no animation library.
 
 Dev server runs on port 3003 (`npm run dev`).
 
@@ -19,7 +19,7 @@ Dev server runs on port 3003 (`npm run dev`).
 ## Conventions
 
 ### State
-Minimal global state — each section component is self-contained with its own GSAP animation context. No central composable needed; sections manage their own lifecycle.
+Minimal global state — each section component is self-contained. No central store; sections read scroll state through the shared composables below.
 Shared utility composables should prefer Nuxt auto-imports, including VueUse utilities provided through `@vueuse/nuxt`.
 
 ### VueUse
@@ -28,29 +28,37 @@ Shared utility composables should prefer Nuxt auto-imports, including VueUse uti
 
 ### CSS
 - Token-first: always reach for `--space-*`, `--radius-*`, `--duration-*` before hardcoding values
-- Colors live in `global.css` — 3-tier color mode (auto/light/dark) via `data-color-mode` on `<html>`
+- Type scale tokens (`--text-*`, perfect fourth) live in `tokens.css`; one font family, Bricolage Grotesque (variable weight 200–800), as `--font-sans`
+- Colors live in `global.css` via `data-color-mode` on `<html>`. Light is the base; dark overrides
+- Color mode is 2-tier, matching my-portfolio: preference defaults to `system`, and the first toggle pins an explicit light or dark (`ColorModeToggle.vue`). The switch is a circular view-transition reveal from the click point. Style mode-dependent UI from `[data-color-mode]` in CSS, not from Vue state, so the server HTML is correct before hydration
+- Aurora hues: `--aurora-green`, `--aurora-teal`, `--aurora-violet`, `--aurora-rose`; `--gradient-aurora` for bars and rails
+- Small text on an aurora hue: `background: color-mix(in srgb, <hue> var(--chip-mix), #000); color: var(--chip-text)`. Never plain white on a hue: it fails contrast in dark mode
 - Color mode handled by `@nuxtjs/color-mode` (configured in `nuxt.config.ts` with `dataValue: 'color-mode'`)
 - All component styles in `<style scoped>`, no Tailwind, no CSS-in-JS
-- Accent gradient via `--color-accent` → `--color-accent-end`
+- `--color-accent` is violet (focus ring, selection box); `--color-accent-end` is green
+- Shared classes in `global.css`: `.container`, `.section-title`, `.section-lede`, `.btn`, `.btn-primary`, `.btn-ghost`, `.sr-only`
+- For mode-dependent scoped styles, write `[data-color-mode="dark"] .x` — never `:global([data-color-mode="dark"]) .x`. Vue compiles `:global(A) .x` to just `A`, so the rule hits `<html>` itself (this once set `opacity: 0` on the whole page)
+- Use `:style` bindings, not static `style="--var: …"` attributes — `stylelint --fix` inserts blank lines into static inline custom properties
 
-### GSAP / ScrollTrigger
-- `useGsap()` composable handles one-time plugin registration — ScrollTrigger must be registered with `gsap.registerPlugin()` before any scroll animation runs, and this composable ensures it happens exactly once across all section components
-- `useSectionAnimations(ref)` provides a scoped GSAP context + helper for each section — exported from the same `useGsap.ts` file, not a separate composable
-- Each section creates animations inside `onMounted` → `add(() => { ... })`
-- Context is automatically reverted on unmount (no memory leaks)
-- All animated components are wrapped in `ClientOnly` (GSAP requires DOM)
-- `prefers-reduced-motion: reduce` is respected — animations are skipped and CSS fallback applies
+### Motion (no animation library)
+- **Pin**: `position: sticky` child inside a tall track. No JavaScript.
+- **Scrub, native**: CSS `animation-timeline: scroll()` / `view()` with `animation-range`. Always wrap in `@supports (animation-timeline: view())` and `@media (prefers-reduced-motion: no-preference)`; unsupported browsers (Firefox) get the static state.
+- **Scrub, all browsers**: `useScrollProgress(el, 'track' | 'cover')` returns 0 → 1 (measured once per frame). Pass it to CSS as a custom property and compute visuals in CSS (`calc`, `clamp`, `scale`). Bind that `:style` to a child of the measured element, never to the element itself.
+- **Reveal once**: `useReveal(el)` returns `{ isVisible, classes }`. Bind `classes` to the section root and mark children `data-reveal` (stagger with `--reveal-delay`). Reveal CSS lives in `global.css`. A section arms (hides its children) only if it starts below the viewport at mount, so server HTML and on-screen sections never fade out.
+- **Number tweens**: VueUse `useTransition`, with `disabled` set from `usePreferredReducedMotion()`.
+- Use motion sparingly: one orchestrated load sequence (hero), scroll-linked effects, and pointer-driven motion. Do not add a fade-up to every section.
+- `prefers-reduced-motion: reduce` must leave every section in its final, readable state. Handle it in CSS where possible: a client-only value that differs from the server HTML is not patched on hydration.
+- Server HTML (no JavaScript, before hydration) must show final content: full-opacity text and final numbers. Dim or reset only after mount.
 
 ## Patterns
 
 ### Adding a section
 1. Create a new component in `app/components/`
-2. Use `useSectionAnimations(sectionRef)` for scoped GSAP lifecycle
-3. Create animations inside `add(() => { ... })` callback
-4. Add the component inside the `sections` div in `index.vue`
+2. Use `useReveal()` for a one-time reveal, or `useScrollProgress()` for a scroll-linked effect
+3. Add the component inside the `sections` div in `index.vue`
 
 ### Pinned section
-Multiple ScrollTrigger instances track scroll progress through a tall section. Each triggers a state change (`activeIndex`) that swaps visible content via Vue's `TransitionGroup`.
+`ProcessSection.vue`: a track of `(steps + 1) × 100svh` holds a sticky stage. `useScrollProgress(track, 'track')` drives `--progress` (rail fill) and a computed `activeIndex` (active step and scene). Inactive step descriptions collapse with a `grid-template-rows: 0fr → 1fr` transition and stay in the DOM.
 
 ## Boundaries
 - This app is standalone — no shared code or styles from other repos
